@@ -9,6 +9,7 @@ Outputs (all under results/ unless --out is given):
     pit_tests.csv           PIT uniformity tests per model
     forecasts_<MKT>.csv.gz  daily out-of-sample PIT and VaR for every model
     gjr_skewt_params_<MKT>.csv GJR-skew-t parameters at each monthly refit
+    risk_targeting.csv      H6: index exposure scaled by each model's ES forecast vs buy and hold
     data_quality.csv        every row the cleaner dropped or flagged
     run_log.csv             one line per stage: run_time, market, stage, status, count, error
 and docs/data.json for the interactive page.
@@ -31,6 +32,7 @@ sys.path.insert(0, str(ROOT))
 from mdt import data as D  # noqa: E402
 from mdt import forecast as F  # noqa: E402
 from mdt import hypotheses as H  # noqa: E402
+from mdt import timing as T  # noqa: E402
 
 
 def _clean_json(o):
@@ -130,6 +132,7 @@ def run_market(market, args, log, out_dir) -> dict | None:
     fz_df = H.fz_ranking(r, fc); fz_df.insert(0, "market", market)
     mur_curves, mur_df = H.murphy_quantile(r, fc); mur_df.insert(0, "market", market)
     fzy_df = H.fz_by_year(r, fc); fzy_df.insert(0, "market", market)
+    tim_df, _ = T.risk_targeting(r, fc); tim_df.insert(0, "market", market)
     res["h4"] = H.h4_poisson(r, fc["GARCH-t"])
     log.add(market, "h4_h5_var", "success", len(var_df))
 
@@ -138,7 +141,7 @@ def run_market(market, args, log, out_dir) -> dict | None:
     wide.insert(0, "r", r.loc[wide.index])
     wide.round(7).to_csv(out_dir / f"forecasts_{market}.csv.gz", compression="gzip")
     params.round(6).to_csv(out_dir / f"gjr_skewt_params_{market}.csv")
-    res.update(var=var_df, pit=pit_df, es=es_df, fz=fz_df, murphy=mur_df, fzy=fzy_df, params=params,
+    res.update(var=var_df, pit=pit_df, es=es_df, fz=fz_df, murphy=mur_df, fzy=fzy_df, tim=tim_df, params=params,
                site=site_payload(market, r, res["h1"], res["h2"], res["h3"], res["h4"],
                                  fc, var_df, pit_df, mur_curves))
     return res
@@ -166,6 +169,7 @@ def main():
         pd.concat([v["fz"] for v in ok.values()]).to_csv(out_dir / "fz_ranking.csv", index=False)
         pd.concat([v["murphy"] for v in ok.values()]).to_csv(out_dir / "murphy_dominance.csv", index=False)
         pd.concat([v["fzy"] for v in ok.values()]).to_csv(out_dir / "fz_by_year.csv", index=False)
+        pd.concat([v["tim"] for v in ok.values()]).to_csv(out_dir / "risk_targeting.csv", index=False)
         pit = pd.concat([v["pit"] for v in ok.values()])
         pit.drop(columns="hist").to_csv(out_dir / "pit_tests.csv", index=False)
         dq = [row for v in ok.values() for row in v["dq"]]
@@ -175,7 +179,8 @@ def main():
             "generated_utc": log.t,
             "synthetic": bool(args.synthetic),
             "settings": {"window": F.WINDOW, "refit": F.REFIT, "hs_window": F.HS_WINDOW,
-                         "tail_k": H.TAIL_K},
+                         "tail_k": H.TAIL_K, "timing_cap": T.CAP, "timing_warmup": T.WARMUP,
+                         "timing_cost_bp": T.COST_BP, "timing_primary": T.PRIMARY},
             "markets": {m: {"h1": v["h1"], "h2": v["h2"], "h3": v["h3"], "h4": v["h4"],
                             "data_quality_rows": len(v["dq"]),
                             "var": v["var"].to_dict(orient="records"),
@@ -183,6 +188,7 @@ def main():
                             "fz": v["fz"].to_dict(orient="records"),
                             "murphy": v["murphy"].to_dict(orient="records"),
                             "fz_by_year": v["fzy"].to_dict(orient="records"),
+                            "timing": v["tim"].to_dict(orient="records"),
                             "pit": v["pit"].drop(columns="hist").to_dict(orient="records")}
                         for m, v in ok.items()},
         }

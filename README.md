@@ -24,6 +24,7 @@ enforces it.
 | **H3 Bernoulli**: up/down is a memoryless coin | runs test, Markov χ² | P(up after up) 0.522 vs after down 0.553; Markov p = 0.0035<br>**rejected, but the memory is tiny** | P(up after up) 0.544 vs after down 0.527; Markov p = 0.1477<br>**memoryless (but biased toward up days)** |
 | **H4 Poisson**: >2.5σ days arrive independently | dispersion test on monthly counts | variance ÷ mean = 4.90 (Poisson: 1); after GARCH-t filtering 1.07<br>**rejected; clustering explains it** | variance ÷ mean = 4.15 (Poisson: 1); after GARCH-t filtering 1.19<br>**rejected; clustering explains it** |
 | **H5 Uniform**: forecast PITs are U(0,1) | Berkowitz + 99% VaR coverage and independence | GJR-skew-t: 101 breaches vs 83 expected, Berkowitz p = 0.0818<br>**calibrated: GJR-skew-t** | GJR-skew-t: 64 breaches vs 64 expected, Berkowitz p = 0.0548<br>**calibrated: GJR-skew-t, GJR-FHS** |
+| **H6 Economic value**: scaling exposure by the forecast beats buy and hold | alpha (Newey-West), Sharpe difference (block bootstrap) | Sharpe 0.57 vs 0.56; alpha +1.2%/yr (t +1.04); worst day -6.3% vs -12.0%<br>**no alpha; smaller tail losses** | Sharpe 0.47 vs 0.46; alpha +1.5%/yr (t +0.70); worst day -7.4% vs -12.1%<br>**no alpha; smaller tail losses** |
 
 **The chain of results.** Returns are **not Normal**: S&P 500 daily excess kurtosis is 10.8, with 63 days beyond 4σ where a Normal expects 0.6. A Student-t **fixes the shape** (KS distance 0.090 → 0.015), but a static t still breaches its 99% VaR on 1.54% of days, and in bunches. The cause is **clustering**: the direction of a day is close to a coin flip (lag-1 sign autocorrelation -0.030), its size is not (+0.274). Clustering also **breaks Poisson**: monthly counts of large moves have variance 4.9× their mean, and 1.07× once a GARCH-t filter takes the clustering out. Adding volatility dynamics reduces the bunching (most breaches in any 10 days: 6 for the static t, 4 for GARCH-t) but not the bias: GARCH-t still breaches on 1.66% of days, and its misses are one-sided (PIT below 1%: 1.66%, above 99%: 0.49%). The last rung, **GJR-GARCH with skewed-t shocks**, lets bad news raise volatility more than good news and gives the left tail more weight. It is the only model whose 99% VaR passes both the Kupiec and Christoffersen tests and whose PITs pass Berkowitz in both markets: S&P 500: 101 breaches vs 83 expected; KOSPI: 64 breaches vs 64 expected.
 
@@ -200,6 +201,36 @@ Historical simulation has the smallest KS distance but still fails in the tails,
 calibration verdict also requires the 99% VaR tests. (Its PIT is a mid-rank among 250 past returns while
 its VaR is an interpolated quantile, so its two 1% rates differ slightly.)
 
+## H6 Economic value: does acting on the forecast pay?
+
+Calibration says a forecast is statistically right. It does not say the forecast is worth acting on. The simplest action is risk targeting: hold less of the index when the model's 95% expected shortfall for tomorrow is high and more when it is low (Moreira and Muir, 2017). Exposure is the median of the model's own past ES forecasts divided by today's, capped at 2×, starting after 250 forecast days, with 2 bp charged per unit of exposure traded. The rule, the cap, the cost and the primary model (GJR-skew-t) were fixed before the rule was run on real data (`mdt/timing.py`); the other models are shown as a specification check, not as extra chances to find a result.
+
+| Market | Exposure driven by | Avg exposure | Return | Volatility | Sharpe | Alpha/yr (t) | Sharpe − buy&hold [95%] | Max drawdown | Worst day |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| S&P 500 | Buy and hold | 1.00 | 10.5% | 18.7% | 0.56 | | | -57% | -12.0% |
+| S&P 500 | Normal | 0.92 | 9.4% | 16.4% | 0.57 | +0.6% (+0.71) | +0.01 [-0.08, +0.12] | -54% | -11.7% |
+| S&P 500 | Student-t | 0.92 | 9.2% | 17.0% | 0.54 | +0.1% (+0.10) | -0.02 [-0.11, +0.09] | -54% | -14.8% |
+| S&P 500 | Hist. sim. | 0.99 | 9.4% | 15.4% | 0.61 | +1.5% (+1.39) | +0.05 [-0.08, +0.19] | -41% | -7.7% |
+| S&P 500 | GARCH-N | 0.99 | 8.1% | 13.8% | 0.59 | +1.4% (+1.23) | +0.03 [-0.12, +0.18] | -43% | -5.9% |
+| S&P 500 | GARCH-t | 0.99 | 8.1% | 13.8% | 0.59 | +1.4% (+1.21) | +0.03 [-0.13, +0.19] | -44% | -6.2% |
+| S&P 500 | **GJR-skew-t** | 0.97 | 7.5% | 13.1% | 0.57 | +1.2% (+1.04) | +0.01 [-0.16, +0.17] | -44% | -6.3% |
+| S&P 500 | GJR-FHS | 0.98 | 7.4% | 13.1% | 0.56 | +1.1% (+0.95) | +0.00 [-0.17, +0.17] | -46% | -6.2% |
+| KOSPI | Buy and hold | 1.00 | 10.8% | 23.3% | 0.46 | | | -55% | -12.1% |
+| KOSPI | Normal | 1.36 | 12.5% | 28.3% | 0.44 | -0.0% (-0.02) | -0.02 [-0.14, +0.09] | -70% | -14.2% |
+| KOSPI | Student-t | 1.35 | 11.9% | 28.4% | 0.42 | -0.7% (-0.37) | -0.04 [-0.19, +0.09] | -71% | -15.7% |
+| KOSPI | Hist. sim. | 1.27 | 10.2% | 24.1% | 0.42 | +0.1% (+0.07) | -0.04 [-0.23, +0.10] | -54% | -9.7% |
+| KOSPI | GARCH-N | 1.28 | 10.1% | 22.9% | 0.44 | +0.9% (+0.40) | -0.02 [-0.20, +0.14] | -54% | -9.3% |
+| KOSPI | GARCH-t | 1.26 | 10.1% | 22.4% | 0.45 | +1.0% (+0.46) | -0.01 [-0.19, +0.14] | -52% | -8.1% |
+| KOSPI | **GJR-skew-t** | 1.26 | 10.4% | 22.1% | 0.47 | +1.5% (+0.70) | +0.01 [-0.18, +0.15] | -55% | -7.4% |
+| KOSPI | GJR-FHS | 1.26 | 10.4% | 22.1% | 0.47 | +1.5% (+0.69) | +0.01 [-0.18, +0.16] | -56% | -7.3% |
+
+- **S&P 500** (1994–2026, 8,049 days): the GJR-skew-t rule has alpha +1.2% a year (p = 0.2974) and a Sharpe ratio +0.01 away from buy and hold (bootstrap p = 0.9570; first half +0.02, second half -0.03). Volatility is 13.1% against 18.7%, the worst day -6.3% against -12.0%, and the 1%-worst day -2.2% against -3.3%, at an average exposure of 0.97. 0 of the 7 models have a significant alpha at 5%.
+- **KOSPI** (2002–2026, 6,117 days): the GJR-skew-t rule has alpha +1.5% a year (p = 0.4852) and a Sharpe ratio +0.01 away from buy and hold (bootstrap p = 0.8640; first half +0.04, second half -0.02). Volatility is 22.1% against 23.3%, the worst day -7.4% against -12.1%, and the 1%-worst day -3.9% against -4.4%, at an average exposure of 1.26. 0 of the 7 models have a significant alpha at 5%.
+
+**No alpha.** A forecast that is well calibrated for risk does not, by this rule, produce a better risk-adjusted return: the Sharpe difference is inside its bootstrap interval in both markets, in line with the out-of-sample critique of volatility-managed portfolios (Cederburg et al., 2020). What the forecast does deliver is risk control: smaller extreme days at a similar Sharpe ratio, which is what a risk model is for.
+
+Returns are index price returns: no dividends, and no interest on the cash held (or paid) when exposure differs from one, so these are not excess-return Sharpe ratios.
+
 ## Method
 
 | | |
@@ -212,6 +243,7 @@ its VaR is an interpolated quantile, so its two 1% rates differ slightly.)
 | VaR tests | Kupiec (1995) unconditional coverage, Christoffersen (1998) independence. |
 | ES backtest | Acerbi-Szekely (2014) Z2 statistic with bootstrap p-values; ES read off the same predictive law as the VaR. |
 | Model ranking | Fissler-Ziegel 0-homogeneous joint (VaR, ES) loss, Diebold-Mariano (1995) tests, and the Hansen-Lunde-Nason (2011) Model Confidence Set (moving-block bootstrap); Murphy diagrams (Ehm et al. 2016) for threshold-wise dominance. |
+| Economic value | Risk-targeted exposure from each model's ES forecast against buy and hold: alpha with Newey-West errors, Sharpe difference with a paired moving-block bootstrap (63-day blocks), net of costs. |
 | Refresh | GitHub Actions re-downloads prices, reruns the tests, and regenerates this README, the figures and the site every week. |
 
 Last run: 2026-12-05T10:45:11Z. All numbers above are read from [`results/summary.json`](results/summary.json).
@@ -242,6 +274,7 @@ pytest -q                             # simulation-based tests, including the no
 ```
 mdt/forecast.py      rolling out-of-sample predictive distributions (7 models)
 mdt/hypotheses.py    H1 to H5 tests, Kupiec, Christoffersen, Berkowitz
+mdt/timing.py        H6: risk-targeted exposure, alpha and Sharpe-difference tests
 mdt/data.py          download, cleaning audit, log returns
 scripts/             run_all, make_figures, build_readme
 docs/                GitHub Pages site (index.html + data.json)
@@ -254,6 +287,7 @@ tests/               known-distribution simulations and the lookahead test
 - Acerbi, C., Szekely, B. (2014). Backtesting expected shortfall. *Risk*.
 - Barone-Adesi, G., Giannopoulos, K., Vosper, L. (1999). VaR without correlations for portfolios of derivative securities. *Journal of Futures Markets*.
 - Berkowitz, J. (2001). Testing density forecasts, with applications to risk management. *JBES*.
+- Cederburg, S., O'Doherty, M., Wang, F., Yan, X. (2020). On the performance of volatility-managed portfolios. *Journal of Financial Economics*.
 - Christoffersen, P. (1998). Evaluating interval forecasts. *International Economic Review*.
 - Cont, R. (2001). Empirical properties of asset returns: stylized facts and statistical issues. *Quantitative Finance*.
 - Diebold, F., Gunther, T., Tay, A. (1998). Evaluating density forecasts. *International Economic Review*.
@@ -262,5 +296,6 @@ tests/               known-distribution simulations and the lookahead test
 - Fissler, T., Ziegel, J. (2016). Higher order elicitability and Osband's principle. *Annals of Statistics*.
 - Hansen, P., Lunde, A., Nason, J. (2011). The model confidence set. *Econometrica*.
 - Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*.
+- Moreira, A., Muir, T. (2017). Volatility-managed portfolios. *Journal of Finance*.
 - Nolde, N., Ziegel, J. (2017). Elicitability and backtesting: perspectives for banking regulation. *Annals of Applied Statistics*.
 - Patton, A., Ziegel, J., Chen, R. (2019). Dynamic semiparametric models for expected shortfall (and value-at-risk). *Journal of Econometrics*.

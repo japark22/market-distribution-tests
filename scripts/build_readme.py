@@ -77,6 +77,16 @@ def verdicts(m):
         out["H4"] = "not rejected"
     ok = [name for name, _ in LADDER if calibrated(m, name)]
     out["H5"] = ("calibrated: " + ", ".join(ok)) if ok else "no model calibrated"
+    if m.get("timing"):
+        t = next(x for x in m["timing"] if x["primary"])
+        bh = next(x for x in m["timing"] if x["model"] == "Buy and hold")
+        safer = t["worst_day"] > bh["worst_day"] and t["q01_day"] > bh["q01_day"]
+        if t["alpha_p"] < 0.05 and t["sharpe_diff_p"] < 0.05 and t["alpha_ann"] > 0:
+            out["H6"] = "holds"
+        elif t["alpha_p"] < 0.05 and t["alpha_ann"] > 0:
+            out["H6"] = "alpha yes, Sharpe gain not significant"
+        else:
+            out["H6"] = "no alpha; smaller tail losses" if safer else "rejected"
     return out
 
 
@@ -122,7 +132,15 @@ def build(s: dict) -> str:
             lambda m: f"GJR-skew-t: {v99(m, 'GJR-skew-t')['violations']} breaches vs "
                       f"{v99(m, 'GJR-skew-t')['expected']:.0f} expected, Berkowitz "
                       f"{peq(pitm(m, 'GJR-skew-t')['berkowitz_p'])}", "H5"),
-    ])
+    ] + ([
+        row("**H6 Economic value**: scaling exposure by the forecast beats buy and hold",
+            "alpha (Newey-West), Sharpe difference (block bootstrap)",
+            lambda m: (lambda t, bh: f"Sharpe {t['sharpe']:.2f} vs {bh['sharpe']:.2f}; alpha "
+                                     f"{t['alpha_ann'] * 100:+.1f}%/yr (t {t['alpha_t']:+.2f}); worst day "
+                                     f"{pct(t['worst_day'], 1)} vs {pct(bh['worst_day'], 1)}")(
+                next(x for x in m["timing"] if x["primary"]),
+                next(x for x in m["timing"] if x["model"] == "Buy and hold")), "H6"),
+    ] if all(mk[c].get("timing") for c in codes) else []))
 
     var_rows = []
     for c in codes:
@@ -423,6 +441,68 @@ def build(s: dict) -> str:
             + fig("murphy", "Murphy diagram of the 99% VaR forecasts") + "\n\n"
             + "\n".join(lines) + "\n\n" + murphy_note + "\n")
 
+    timing_section = ""
+    if all(mk[c].get("timing") for c in codes):
+        trows, tlines = [], []
+        for c in codes:
+            bh = next(x for x in mk[c]["timing"] if x["model"] == "Buy and hold")
+            trows.append(f"| {names.get(c, c)} | Buy and hold | 1.00 | {pct(bh['ann_return'], 1)} | "
+                         f"{pct(bh['ann_vol'], 1)} | {bh['sharpe']:.2f} | | | "
+                         f"{pct(bh['max_drawdown'], 0)} | {pct(bh['worst_day'], 1)} |")
+            for x in mk[c]["timing"]:
+                if x["model"] == "Buy and hold":
+                    continue
+                name = f"**{x['model']}**" if x["primary"] else x["model"]
+                trows.append(
+                    f"| {names.get(c, c)} | {name} | {x['avg_exposure']:.2f} | {pct(x['ann_return'], 1)} | "
+                    f"{pct(x['ann_vol'], 1)} | {x['sharpe']:.2f} | {x['alpha_ann'] * 100:+.1f}% "
+                    f"({x['alpha_t']:+.2f}) | {x['sharpe_diff']:+.2f} [{x['sharpe_diff_lo']:+.2f}, "
+                    f"{x['sharpe_diff_hi']:+.2f}] | {pct(x['max_drawdown'], 0)} | {pct(x['worst_day'], 1)} |")
+            t = next(x for x in mk[c]["timing"] if x["primary"])
+            n_sig = sum(1 for x in mk[c]["timing"] if x["model"] != "Buy and hold" and x["alpha_p"] < 0.05)
+            n_mod = sum(1 for x in mk[c]["timing"] if x["model"] != "Buy and hold")
+            tlines.append(
+                f"- **{names.get(c, c)}** ({t['start'][:4]}–{t['end'][:4]}, {t['days']:,} days): the "
+                f"{t['model']} rule has alpha {t['alpha_ann'] * 100:+.1f}% a year "
+                f"({peq(t['alpha_p'])}) and a Sharpe ratio {t['sharpe_diff']:+.2f} away from buy and hold "
+                f"(bootstrap {peq(t['sharpe_diff_p'])}; first half {t['sharpe_diff_first_half']:+.2f}, "
+                f"second half {t['sharpe_diff_second_half']:+.2f}). Volatility is {pct(t['ann_vol'], 1)} "
+                f"against {pct(bh['ann_vol'], 1)}, the worst day {pct(t['worst_day'], 1)} against "
+                f"{pct(bh['worst_day'], 1)}, and the 1%-worst day {pct(t['q01_day'], 1)} against "
+                f"{pct(bh['q01_day'], 1)}, at an average exposure of {t['avg_exposure']:.2f}. "
+                f"{n_sig} of the {n_mod} models {'has' if n_sig == 1 else 'have'} a significant alpha at 5%.")
+        prim = [next(x for x in mk[c]["timing"] if x["primary"]) for c in codes]
+        if all(x["alpha_p"] < 0.05 and x["alpha_ann"] > 0 for x in prim):
+            n_pairs = sum(1 for c in codes for x in mk[c]["timing"] if x["model"] != "Buy and hold")
+            tnote = ("The forecast earns a significant alpha in both markets after costs. "
+                     f"{n_pairs} model-market pairs were examined, so read it with that multiplicity in mind.")
+        elif any(x["alpha_p"] < 0.05 and x["alpha_ann"] > 0 for x in prim):
+            tnote = ("The alpha is significant in one market only, so it is not a robust result. What is "
+                     "common to both markets is the change in risk, not in return.")
+        else:
+            tnote = ("**No alpha.** A forecast that is well calibrated for risk does not, by this rule, "
+                     "produce a better risk-adjusted return: the Sharpe difference is inside its bootstrap "
+                     "interval in both markets, in line with the out-of-sample critique of volatility-managed "
+                     "portfolios (Cederburg et al., 2020). What the forecast does deliver is risk control: "
+                     "smaller extreme days at a similar Sharpe ratio, which is what a risk model is for.")
+        timing_section = (
+            "## H6 Economic value: does acting on the forecast pay?\n\n"
+            "Calibration says a forecast is statistically right. It does not say the forecast is worth "
+            "acting on. The simplest action is risk targeting: hold less of the index when the model's 95% "
+            "expected shortfall for tomorrow is high and more when it is low (Moreira and Muir, 2017). "
+            f"Exposure is the median of the model's own past ES forecasts divided by today's, capped at "
+            f"{st['timing_cap']:.0f}×, starting after {st['timing_warmup']} forecast days, with "
+            f"{st['timing_cost_bp']:.0f} bp charged per unit of exposure traded. The rule, the cap, the cost "
+            f"and the primary model ({st['timing_primary']}) were fixed before the rule was run on real "
+            "data (`mdt/timing.py`); the other models are shown as a specification check, not as extra "
+            "chances to find a result.\n\n"
+            "| Market | Exposure driven by | Avg exposure | Return | Volatility | Sharpe | Alpha/yr (t) | "
+            "Sharpe − buy&hold [95%] | Max drawdown | Worst day |\n"
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n"
+            + "\n".join(trows) + "\n\n" + "\n".join(tlines) + "\n\n" + tnote + "\n\n"
+            "Returns are index price returns: no dividends, and no interest on the cash held (or paid) when "
+            "exposure differs from one, so these are not excess-return Sharpe ratios.\n")
+
     return f"""# market-distribution-tests
 
 **Five textbook distributions, each turned into a claim about markets and tested out-of-sample on
@@ -510,6 +590,7 @@ Historical simulation has the smallest KS distance but still fails in the tails,
 calibration verdict also requires the 99% VaR tests. (Its PIT is a mid-rank among 250 past returns while
 its VaR is an interpolated quantile, so its two 1% rates differ slightly.)
 
+{timing_section}
 ## Method
 
 | | |
@@ -522,6 +603,7 @@ its VaR is an interpolated quantile, so its two 1% rates differ slightly.)
 | VaR tests | Kupiec (1995) unconditional coverage, Christoffersen (1998) independence. |
 | ES backtest | Acerbi-Szekely (2014) Z2 statistic with bootstrap p-values; ES read off the same predictive law as the VaR. |
 | Model ranking | Fissler-Ziegel 0-homogeneous joint (VaR, ES) loss, Diebold-Mariano (1995) tests, and the Hansen-Lunde-Nason (2011) Model Confidence Set (moving-block bootstrap); Murphy diagrams (Ehm et al. 2016) for threshold-wise dominance. |
+| Economic value | Risk-targeted exposure from each model's ES forecast against buy and hold: alpha with Newey-West errors, Sharpe difference with a paired moving-block bootstrap (63-day blocks), net of costs. |
 | Refresh | GitHub Actions re-downloads prices, reruns the tests, and regenerates this README, the figures and the site every week. |
 
 Last run: {s['generated_utc']}. All numbers above are read from [`results/summary.json`](results/summary.json).
@@ -552,6 +634,7 @@ pytest -q                             # simulation-based tests, including the no
 ```
 mdt/forecast.py      rolling out-of-sample predictive distributions (7 models)
 mdt/hypotheses.py    H1 to H5 tests, Kupiec, Christoffersen, Berkowitz
+mdt/timing.py        H6: risk-targeted exposure, alpha and Sharpe-difference tests
 mdt/data.py          download, cleaning audit, log returns
 scripts/             run_all, make_figures, build_readme
 docs/                GitHub Pages site (index.html + data.json)
@@ -564,6 +647,7 @@ tests/               known-distribution simulations and the lookahead test
 - Acerbi, C., Szekely, B. (2014). Backtesting expected shortfall. *Risk*.
 - Barone-Adesi, G., Giannopoulos, K., Vosper, L. (1999). VaR without correlations for portfolios of derivative securities. *Journal of Futures Markets*.
 - Berkowitz, J. (2001). Testing density forecasts, with applications to risk management. *JBES*.
+- Cederburg, S., O'Doherty, M., Wang, F., Yan, X. (2020). On the performance of volatility-managed portfolios. *Journal of Financial Economics*.
 - Christoffersen, P. (1998). Evaluating interval forecasts. *International Economic Review*.
 - Cont, R. (2001). Empirical properties of asset returns: stylized facts and statistical issues. *Quantitative Finance*.
 - Diebold, F., Gunther, T., Tay, A. (1998). Evaluating density forecasts. *International Economic Review*.
@@ -572,6 +656,7 @@ tests/               known-distribution simulations and the lookahead test
 - Fissler, T., Ziegel, J. (2016). Higher order elicitability and Osband's principle. *Annals of Statistics*.
 - Hansen, P., Lunde, A., Nason, J. (2011). The model confidence set. *Econometrica*.
 - Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*.
+- Moreira, A., Muir, T. (2017). Volatility-managed portfolios. *Journal of Finance*.
 - Nolde, N., Ziegel, J. (2017). Elicitability and backtesting: perspectives for banking regulation. *Annals of Applied Statistics*.
 - Patton, A., Ziegel, J., Chen, R. (2019). Dynamic semiparametric models for expected shortfall (and value-at-risk). *Journal of Econometrics*.
 """
