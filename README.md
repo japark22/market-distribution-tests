@@ -17,21 +17,21 @@ enforces it.
 
 ## Research at a glance
 
-| Hypothesis | Test | S&P 500 (1990–2026, 9,301 days) | KOSPI (1997–2026, 7,370 days) |
+| Hypothesis | Test | S&P 500 (1990–2026, 9,304 days) | KOSPI (1997–2026, 7,372 days) |
 |---|---|---|---|
-| **H1 Normal**: daily returns are Normal | Jarque-Bera, tail counts | excess kurtosis 10.8; 63 days beyond 4σ vs 0.6 expected<br>**rejected** | excess kurtosis 7.3; 54 days beyond 4σ vs 0.5 expected<br>**rejected** |
-| **H2 Student-t**: a fat-tailed t fits instead | MLE ν, AIC, VaR clustering | ν = 2.8; AIC favours t by 2,534; static-t 99% VaR breaches 1.54% of days, clustered (Christoffersen p < 0.0001)<br>**shape yes, timing no** | ν = 2.3; AIC favours t by 2,304; static-t 99% VaR breaches 1.60% of days, clustered (Christoffersen p < 0.0001)<br>**shape yes, timing no** |
-| **H3 Bernoulli**: up/down is a memoryless coin | runs test, Markov χ² | P(up after up) 0.522 vs after down 0.553; Markov p = 0.0035<br>**rejected, but the memory is tiny** | P(up after up) 0.544 vs after down 0.527; Markov p = 0.1506<br>**memoryless (but biased toward up days)** |
-| **H4 Poisson**: >2.5σ days arrive independently | dispersion test on monthly counts | variance ÷ mean = 4.90 (Poisson: 1); after GARCH-t filtering 1.07<br>**rejected; clustering explains it** | variance ÷ mean = 4.15 (Poisson: 1); after GARCH-t filtering 1.19<br>**rejected; clustering explains it** |
-| **H5 Uniform**: forecast PITs are U(0,1) | Berkowitz + 99% VaR coverage and independence | GJR-skew-t: 101 breaches vs 83 expected, Berkowitz p = 0.0843<br>**calibrated: GJR-skew-t** | GJR-skew-t: 64 breaches vs 64 expected, Berkowitz p = 0.0562<br>**calibrated: GJR-skew-t, GJR-FHS** |
-| **H6 Economic value**: scaling exposure by the forecast beats buy and hold | alpha (Newey-West), Sharpe difference (block bootstrap) | Sharpe 0.57 vs 0.56; alpha +1.2%/yr (t +1.04); worst day -6.3% vs -12.0%<br>**no alpha; smaller tail losses** | Sharpe 0.47 vs 0.46; alpha +1.5%/yr (t +0.69); worst day -7.4% vs -12.1%<br>**no alpha; smaller tail losses** |
+| **H1 Normal**: daily returns are Normal | Jarque-Bera, tail counts | excess kurtosis 10.8; 63 days beyond 4σ vs 0.6 expected<br>**rejected** | excess kurtosis 7.3; 53 days beyond 4σ vs 0.5 expected<br>**rejected** |
+| **H2 Student-t**: a fat-tailed t fits instead | MLE ν, AIC, VaR clustering | ν = 2.8; AIC favours t by 2,536; static-t 99% VaR breaches 1.55% of days, clustered (Christoffersen p < 0.0001)<br>**shape yes, timing no** | ν = 2.3; AIC favours t by 2,305; static-t 99% VaR breaches 1.60% of days, clustered (Christoffersen p < 0.0001)<br>**shape yes, timing no** |
+| **H3 Bernoulli**: up/down is a memoryless coin | runs test, Markov χ² | P(up after up) 0.522 vs after down 0.553; Markov p = 0.0034<br>**rejected, but the memory is tiny** | P(up after up) 0.544 vs after down 0.527; Markov p = 0.1574<br>**memoryless (but biased toward up days)** |
+| **H4 Poisson**: >2.5σ days arrive independently | dispersion test on monthly counts | variance ÷ mean = 4.88 (Poisson: 1); after GARCH-t filtering 1.07<br>**rejected; clustering explains it** | variance ÷ mean = 4.14 (Poisson: 1); after GARCH-t filtering 1.19<br>**rejected; clustering explains it** |
+| **H5 Uniform**: forecast PITs are U(0,1) | Berkowitz + 99% VaR coverage and independence | GJR-skew-t: 101 breaches vs 83 expected, Berkowitz p = 0.0830<br>**calibrated: GJR-skew-t** | GJR-skew-t: 64 breaches vs 64 expected, Berkowitz p = 0.0579<br>**calibrated: GJR-skew-t, GJR-FHS** |
+| **H6 Economic value**: scaling exposure by the forecast beats buy and hold | alpha (Newey-West), Sharpe difference (block bootstrap) | Sharpe 0.56 vs 0.55; alpha +1.2%/yr (t +1.03); worst day -6.3% vs -12.0%<br>**no alpha; smaller tail losses** | Sharpe 0.47 vs 0.46; alpha +1.6%/yr (t +0.73); worst day -7.4% vs -12.1%<br>**no alpha; smaller tail losses** |
 
-**The chain of results.** Returns are **not Normal**: S&P 500 daily excess kurtosis is 10.8, with 63 days beyond 4σ where a Normal expects 0.6. A Student-t **fixes the shape** (KS distance 0.090 → 0.015), but a static t still breaches its 99% VaR on 1.54% of days, and in bunches. The cause is **clustering**: the direction of a day is close to a coin flip (lag-1 sign autocorrelation -0.030), its size is not (+0.274). Clustering also **breaks Poisson**: monthly counts of large moves have variance 4.9× their mean, and 1.07× once a GARCH-t filter takes the clustering out. Adding volatility dynamics reduces the bunching (most breaches in any 10 days: 6 for the static t, 4 for GARCH-t) but not the bias: GARCH-t still breaches on 1.66% of days, and its misses are one-sided (PIT below 1%: 1.66%, above 99%: 0.49%). The last rung, **GJR-GARCH with skewed-t shocks**, lets bad news raise volatility more than good news and gives the left tail more weight. It is the only model whose 99% VaR passes both the Kupiec and Christoffersen tests and whose PITs pass Berkowitz in both markets: S&P 500: 101 breaches vs 83 expected; KOSPI: 64 breaches vs 64 expected.
+**The chain of results.** Returns are **not Normal**: S&P 500 daily excess kurtosis is 10.8, with 63 days beyond 4σ where a Normal expects 0.6. A Student-t **fixes the shape** (KS distance 0.090 → 0.015), but a static t still breaches its 99% VaR on 1.55% of days, and in bunches. The cause is **clustering**: the direction of a day is close to a coin flip (lag-1 sign autocorrelation -0.030), its size is not (+0.274). Clustering also **breaks Poisson**: monthly counts of large moves have variance 4.9× their mean, and 1.07× once a GARCH-t filter takes the clustering out. Adding volatility dynamics reduces the bunching (most breaches in any 10 days: 6 for the static t, 4 for GARCH-t) but not the bias: GARCH-t still breaches on 1.67% of days, and its misses are one-sided (PIT below 1%: 1.67%, above 99%: 0.49%). The last rung, **GJR-GARCH with skewed-t shocks**, lets bad news raise volatility more than good news and gives the left tail more weight. It is the only model whose 99% VaR passes both the Kupiec and Christoffersen tests and whose PITs pass Berkowitz in both markets: S&P 500: 101 breaches vs 83 expected; KOSPI: 64 breaches vs 64 expected.
 
 ## H1 Normal and H2 Student-t: the tails
 
-- **S&P 500**: worst day 2020-03-16 at -12.0% (z = -11.3); best day 2008-10-13 at +11.6%. Under a Normal, a day as bad as the worst should come once every 4.8e+26 years. Excess kurtosis falls from 10.8 (daily) to 4.9 (weekly) and 2.4 (monthly).
-- **KOSPI**: worst day 2026-03-04 at -12.1% (z = -7.4); best day 2026-07-31 at +17.9%. Under a Normal, a day as bad as the worst should come once every 5.8e+10 years. Excess kurtosis falls from 7.3 (daily) to 3.6 (weekly) and 2.0 (monthly).
+- **S&P 500**: worst day 2020-03-16 at -12.0% (z = -11.3); best day 2008-10-13 at +11.6%. Under a Normal, a day as bad as the worst should come once every 4.6e+26 years. Excess kurtosis falls from 10.8 (daily) to 4.9 (weekly) and 2.4 (monthly).
+- **KOSPI**: worst day 2026-03-04 at -12.1% (z = -7.4); best day 2026-07-31 at +17.9%. Under a Normal, a day as bad as the worst should come once every 5.6e+10 years. Excess kurtosis falls from 7.3 (daily) to 3.6 (weekly) and 2.0 (monthly).
 
 Fat tails shrink as returns are aggregated, but a Student-t with ν around
 2.8 (S&P 500), 2.3 (KOSPI) describes the daily shape far
@@ -41,11 +41,11 @@ one-day 99% VaR every day, out-of-sample. ✅ means the model passes Kupiec, Chr
 
 | Model | What it adds | S&P 500: 99% breach rate (target 1.00%) | KOSPI: 99% breach rate (target 1.00%) |
 |---|---|---:|---:|
-| Normal | baseline: Normal fitted to the last 1000 days | 2.46% ❌ | 2.26% ❌ |
-| Student-t | fat tails (shape) | 1.54% ❌ | 1.60% ❌ |
-| Hist. sim. | no shape assumption (last 250 days) | 1.72% ❌ | 1.71% ❌ |
-| GARCH-N | volatility clustering (timing) | 2.33% ❌ | 2.18% ❌ |
-| GARCH-t | clustering + fat tails | 1.66% ❌ | 1.63% ❌ |
+| Normal | baseline: Normal fitted to the last 1000 days | 2.47% ❌ | 2.28% ❌ |
+| Student-t | fat tails (shape) | 1.55% ❌ | 1.60% ❌ |
+| Hist. sim. | no shape assumption (last 250 days) | 1.73% ❌ | 1.71% ❌ |
+| GARCH-N | volatility clustering (timing) | 2.34% ❌ | 2.18% ❌ |
+| GARCH-t | clustering + fat tails | 1.67% ❌ | 1.63% ❌ |
 | GJR-skew-t | clustering + fat tails + asymmetry (bad news raises volatility more; heavier left tail) | 1.22% ✅ | 1.00% ✅ |
 | GJR-FHS | challenger: same GJR dynamics, but shocks drawn from the empirical residuals instead of a skewed-t | 1.29% ❌ | 1.13% ✅ |
 
@@ -58,22 +58,22 @@ Median GJR-skew-t parameters across monthly refits (S&P 500: α = 0.000, γ = 0.
 
 | Market | Model | Breaches | Expected | Rate | Kupiec p (right rate) | Christoffersen p (no clustering) |
 |---|---|---:|---:|---:|---:|---:|
-| S&P 500 | Normal | 204 | 83 | 2.46% | <0.0001 | <0.0001 |
-| S&P 500 | Student-t | 128 | 83 | 1.54% | <0.0001 | <0.0001 |
-| S&P 500 | Hist. sim. | 143 | 83 | 1.72% | <0.0001 | <0.0001 |
-| S&P 500 | GARCH-N | 193 | 83 | 2.33% | <0.0001 | 0.1246 |
-| S&P 500 | GARCH-t | 138 | 83 | 1.66% | <0.0001 | 0.0106 |
-| S&P 500 | GJR-skew-t | 101 | 83 | 1.22% | 0.0549 | 0.5181 |
-| S&P 500 | GJR-FHS | 107 | 83 | 1.29% | 0.0113 | 0.6156 |
-| KOSPI | Normal | 144 | 64 | 2.26% | <0.0001 | <0.0001 |
+| S&P 500 | Normal | 205 | 83 | 2.47% | <0.0001 | <0.0001 |
+| S&P 500 | Student-t | 129 | 83 | 1.55% | <0.0001 | <0.0001 |
+| S&P 500 | Hist. sim. | 144 | 83 | 1.73% | <0.0001 | <0.0001 |
+| S&P 500 | GARCH-N | 194 | 83 | 2.34% | <0.0001 | 0.1307 |
+| S&P 500 | GARCH-t | 139 | 83 | 1.67% | <0.0001 | 0.0114 |
+| S&P 500 | GJR-skew-t | 101 | 83 | 1.22% | 0.0554 | 0.5178 |
+| S&P 500 | GJR-FHS | 107 | 83 | 1.29% | 0.0114 | 0.6152 |
+| KOSPI | Normal | 145 | 64 | 2.28% | <0.0001 | <0.0001 |
 | KOSPI | Student-t | 102 | 64 | 1.60% | <0.0001 | <0.0001 |
 | KOSPI | Hist. sim. | 109 | 64 | 1.71% | <0.0001 | 0.0001 |
 | KOSPI | GARCH-N | 139 | 64 | 2.18% | <0.0001 | 0.0452 |
-| KOSPI | GARCH-t | 104 | 64 | 1.63% | <0.0001 | 0.0357 |
-| KOSPI | GJR-skew-t | 64 | 64 | 1.00% | 0.9699 | 0.1700 |
-| KOSPI | GJR-FHS | 72 | 64 | 1.13% | 0.3059 | 0.2609 |
+| KOSPI | GARCH-t | 104 | 64 | 1.63% | <0.0001 | 0.0356 |
+| KOSPI | GJR-skew-t | 64 | 64 | 1.00% | 0.9719 | 0.1699 |
+| KOSPI | GJR-FHS | 72 | 64 | 1.13% | 0.3071 | 0.2608 |
 
-At the 95% level the picture is different, because the fat tails matter less that close to the centre. Models with the right breach rate (Kupiec p > 0.05): S&P 500: Normal, GJR-FHS; KOSPI: Normal, GJR-FHS. Models that also pass Christoffersen: S&P 500: GJR-FHS; KOSPI: GJR-FHS. GJR-skew-t at 95%: S&P 500 457 vs 415, Kupiec p = 0.0375; KOSPI 365 vs 318, Kupiec p = 0.0089.
+At the 95% level the picture is different, because the fat tails matter less that close to the centre. Models with the right breach rate (Kupiec p > 0.05): S&P 500: Normal, GJR-FHS; KOSPI: Normal, GJR-FHS. Models that also pass Christoffersen: S&P 500: GJR-FHS; KOSPI: GJR-FHS. GJR-skew-t at 95%: S&P 500 458 vs 415, Kupiec p = 0.0339; KOSPI 366 vs 319, Kupiec p = 0.0077.
 
 Where the breaches land in time shows why the unconditional models fail: they arrive in bursts
 during stress periods.
@@ -89,20 +89,20 @@ Passing a VaR test means the *number* of breaches is right; it says nothing abou
 
 | Market | Model | Forecast ES | Realised ES | Realised / forecast | Z2 | Z2 p |
 |---|---|---:|---:|---:|---:|---:|
-| S&P 500 | Normal | -2.52% | -3.35% | 1.33 | +2.29 | <0.0001 ❌ |
-| S&P 500 | Student-t | -3.78% | -3.79% | 1.00 | +0.62 | <0.0001 ❌ |
-| S&P 500 | Hist. sim. | -3.26% | -3.33% | 1.02 | +0.78 | <0.0001 ❌ |
-| S&P 500 | GARCH-N | -2.37% | -2.71% | 1.14 | +1.70 | <0.0001 ❌ |
-| S&P 500 | GARCH-t | -2.75% | -2.79% | 1.01 | +0.71 | <0.0001 ❌ |
-| S&P 500 | GJR-skew-t | -2.72% | -2.83% | 1.04 | +0.29 | 0.0170 ❌ |
-| S&P 500 | GJR-FHS | -2.91% | -2.83% | 0.97 | +0.29 | 0.0140 ❌ |
-| KOSPI | Normal | -3.40% | -4.57% | 1.34 | +2.06 | <0.0001 ❌ |
+| S&P 500 | Normal | -2.52% | -3.34% | 1.33 | +2.30 | <0.0001 ❌ |
+| S&P 500 | Student-t | -3.78% | -3.78% | 1.00 | +0.63 | <0.0001 ❌ |
+| S&P 500 | Hist. sim. | -3.26% | -3.33% | 1.02 | +0.79 | <0.0001 ❌ |
+| S&P 500 | GARCH-N | -2.38% | -2.72% | 1.14 | +1.71 | <0.0001 ❌ |
+| S&P 500 | GARCH-t | -2.76% | -2.79% | 1.01 | +0.72 | <0.0001 ❌ |
+| S&P 500 | GJR-skew-t | -2.72% | -2.83% | 1.04 | +0.29 | 0.0190 ❌ |
+| S&P 500 | GJR-FHS | -2.91% | -2.83% | 0.97 | +0.29 | 0.0180 ❌ |
+| KOSPI | Normal | -3.41% | -4.57% | 1.34 | +2.07 | <0.0001 ❌ |
 | KOSPI | Student-t | -4.86% | -5.10% | 1.05 | +0.78 | <0.0001 ❌ |
 | KOSPI | Hist. sim. | -4.56% | -4.43% | 0.97 | +0.74 | <0.0001 ❌ |
 | KOSPI | GARCH-N | -3.37% | -3.85% | 1.14 | +1.49 | <0.0001 ❌ |
 | KOSPI | GARCH-t | -4.17% | -4.21% | 1.01 | +0.65 | <0.0001 ❌ |
-| KOSPI | GJR-skew-t | -4.28% | -4.54% | 1.06 | +0.06 | 0.6590 ✅ |
-| KOSPI | GJR-FHS | -4.16% | -4.31% | 1.04 | +0.19 | 0.1970 ✅ |
+| KOSPI | GJR-skew-t | -4.28% | -4.54% | 1.06 | +0.06 | 0.6710 ✅ |
+| KOSPI | GJR-FHS | -4.16% | -4.31% | 1.04 | +0.19 | 0.2040 ✅ |
 
 Models whose 99% ES is not rejected in either market: none. Models that pass the 99% VaR count and independence tests but whose ES is still rejected (realised tail deeper than forecast): S&P 500: GJR-skew-t; KOSPI: none. Realised ÷ forecast ES at 99% (1.00 = right): S&P 500 Normal 1.33, Student-t 1.00, Hist. sim. 1.02, GARCH-N 1.14, GARCH-t 1.01, GJR-skew-t 1.04, GJR-FHS 0.97; KOSPI Normal 1.34, Student-t 1.05, Hist. sim. 0.97, GARCH-N 1.14, GARCH-t 1.01, GJR-skew-t 1.06, GJR-FHS 1.04. With several thousand out-of-sample days the Z2 test can reject small, persistent shortfalls, so read the ratio as the effect size: across both markets it runs from 1.34 (Normal) to 1.00 (Student-t).
 
@@ -112,20 +112,20 @@ A VaR test and an ES test each give a verdict per model; neither says which cali
 
 | Market | Model | FZ loss (99%) | DM vs best | MCS p-value |
 |---|---|---:|---:|---:|
-| S&P 500 | Normal | -2.5623 | +4.26 (p < 0.0001) | <0.0001 ❌ |
-| S&P 500 | Student-t | -2.8628 | +4.53 (p < 0.0001) | <0.0001 ❌ |
-| S&P 500 | Hist. sim. | -3.1475 | +3.40 (p = 0.0007) | 0.0035 ❌ |
-| S&P 500 | GARCH-N | -3.1917 | +4.84 (p < 0.0001) | <0.0001 ❌ |
-| S&P 500 | GARCH-t | -3.3472 | +1.81 (p = 0.0709) | 1.0000 ✅ |
-| S&P 500 | GJR-skew-t | -3.3885 | +0.14 (p = 0.8851) | 1.0000 ✅ |
-| S&P 500 | GJR-FHS | -3.3895 | best | 1.0000 ✅ |
-| KOSPI | Normal | -2.3785 | +4.37 (p < 0.0001) | 0.0010 ❌ |
+| S&P 500 | Normal | -2.5589 | +4.28 (p < 0.0001) | <0.0001 ❌ |
+| S&P 500 | Student-t | -2.8611 | +4.55 (p < 0.0001) | <0.0001 ❌ |
+| S&P 500 | Hist. sim. | -3.1460 | +3.42 (p = 0.0006) | 0.0020 ❌ |
+| S&P 500 | GARCH-N | -3.1899 | +4.88 (p < 0.0001) | <0.0001 ❌ |
+| S&P 500 | GARCH-t | -3.3468 | +1.82 (p = 0.0689) | 1.0000 ✅ |
+| S&P 500 | GJR-skew-t | -3.3884 | +0.15 (p = 0.8802) | 1.0000 ✅ |
+| S&P 500 | GJR-FHS | -3.3894 | best | 1.0000 ✅ |
+| KOSPI | Normal | -2.3767 | +4.38 (p < 0.0001) | 0.0010 ❌ |
 | KOSPI | Student-t | -2.6219 | +4.47 (p < 0.0001) | 0.0010 ❌ |
-| KOSPI | Hist. sim. | -2.9572 | +4.03 (p < 0.0001) | 0.0010 ❌ |
-| KOSPI | GARCH-N | -3.0150 | +4.17 (p < 0.0001) | 0.0010 ❌ |
-| KOSPI | GARCH-t | -3.1542 | +2.01 (p = 0.0439) | 0.0665 ❌ |
-| KOSPI | GJR-skew-t | -3.1924 | best | 1.0000 ✅ |
-| KOSPI | GJR-FHS | -3.1774 | +2.18 (p = 0.0289) | 0.0665 ❌ |
+| KOSPI | Hist. sim. | -2.9570 | +4.03 (p < 0.0001) | 0.0010 ❌ |
+| KOSPI | GARCH-N | -3.0149 | +4.17 (p < 0.0001) | 0.0010 ❌ |
+| KOSPI | GARCH-t | -3.1540 | +2.01 (p = 0.0440) | 0.0625 ❌ |
+| KOSPI | GJR-skew-t | -3.1922 | best | 1.0000 ✅ |
+| KOSPI | GJR-FHS | -3.1771 | +2.18 (p = 0.0290) | 0.0625 ❌ |
 
 Lowest average loss (the sharpest joint VaR/ES forecast) at 99%: S&P 500 **GJR-FHS**; KOSPI **GJR-skew-t**. The 90% Model Confidence Set -- the models that cannot be told apart from the best -- is S&P 500: {GARCH-t, GJR-skew-t, GJR-FHS} at 99%, {GJR-skew-t, GJR-FHS} at 95%; KOSPI: {GJR-skew-t} at 99%, {GJR-skew-t, GJR-FHS} at 95%. **Is it stable, or carried by a few crises?** Scoring each calendar year separately: S&P 500: GJR-FHS is the best model in 7 of 34 calendar years and beats the runner-up (GJR-skew-t) in 15 of 34 (sign test p = 0.6076); KOSPI: GJR-skew-t is the best model in 9 of 26 calendar years and beats the runner-up (GJR-FHS) in 15 of 26 (sign test p = 0.5572) (`results/fz_by_year.csv`). Year by year the best model and the runner-up trade places often enough that a single year of data would not separate them; the full-sample gap is a modest edge that only becomes significant over decades.
 
@@ -138,15 +138,15 @@ A ranking by one loss (above) can flip under another. Ehm, Gneiting, Jordan & Kr
   <img src="figures/murphy.png" alt="Murphy diagram of the 99% VaR forecasts" width="100%">
 </picture>
 
-- **S&P 500**: lowest pinball loss is **GJR-skew-t**. Against each rival it has the lower elementary score at 56–95% of the thresholds where the two differ, and 59–99% of the total score gap is in its favour.
-- **KOSPI**: lowest pinball loss is **GJR-skew-t**. Against each rival it has the lower elementary score at 48–100% of the thresholds where the two differ, and 65–100% of the total score gap is in its favour; it dominates Hist. sim. outright.
+- **S&P 500**: lowest pinball loss is **GJR-skew-t**. Against each rival it has the lower elementary score at 57–95% of the thresholds where the two differ, and 59–99% of the total score gap is in its favour.
+- **KOSPI**: lowest pinball loss is **GJR-skew-t**. Against each rival it has the lower elementary score at 48–100% of the thresholds where the two differ, and 64–100% of the total score gap is in its favour; it dominates Hist. sim. outright.
 
 For at least one rival a large share of the score gap lies on the other side, so which model is 'best' depends on which part of the tail a loss emphasises. The average ranking above should be read with that caveat.
 
 ## H3 Bernoulli: is each day a coin flip?
 
 - **S&P 500**: lag-1 autocorrelation of the sign is -0.030; of the absolute return it is +0.274. Ljung-Box(10) p-value: sign 0.0087, size <0.0001.
-- **KOSPI**: lag-1 autocorrelation of the sign is +0.017; of the absolute return it is +0.293. Ljung-Box(10) p-value: sign 0.1364, size <0.0001.
+- **KOSPI**: lag-1 autocorrelation of the sign is +0.016; of the absolute return it is +0.292. Ljung-Box(10) p-value: sign 0.1436, size <0.0001.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/bernoulli-dark.png">
@@ -157,10 +157,10 @@ For at least one rival a large share of the score gap lies on the other side, so
 
 Threshold fixed in advance at 2.5σ (full-sample σ). Counts are per calendar month.
 
-- **S&P 500**: 249 days beyond 2.5σ across 444 months. Months with none: 79% observed vs 57% under Poisson. Busiest month: 18 days (Poisson probability of that many or more: 2.8e-21). On the out-of-sample window the dispersion is 4.94 for raw σ-events and 1.07 for GARCH-t tail events (p = 0.1553).
-- **KOSPI**: 244 days beyond 2.5σ across 360 months. Months with none: 77% observed vs 51% under Poisson. Busiest month: 12 days (Poisson probability of that many or more: 1.1e-11). On the out-of-sample window the dispersion is 4.55 for raw σ-events and 1.19 for GARCH-t tail events (p = 0.0134).
+- **S&P 500**: 250 days beyond 2.5σ across 444 months. Months with none: 79% observed vs 57% under Poisson. Busiest month: 18 days (Poisson probability of that many or more: 3.0e-21). On the out-of-sample window the dispersion is 4.91 for raw σ-events and 1.07 for GARCH-t tail events (p = 0.1553).
+- **KOSPI**: 245 days beyond 2.5σ across 360 months. Months with none: 77% observed vs 51% under Poisson. Busiest month: 12 days (Poisson probability of that many or more: 1.1e-11). On the out-of-sample window the dispersion is 4.53 for raw σ-events and 1.19 for GARCH-t tail events (p = 0.0134).
 
-Sensitivity of the dispersion ratio to the threshold: S&P 500: 2.0σ → 4.52, 2.5σ → 4.90, 3.0σ → 5.36; KOSPI: 2.0σ → 4.46, 2.5σ → 4.15, 3.0σ → 3.78.
+Sensitivity of the dispersion ratio to the threshold: S&P 500: 2.0σ → 4.52, 2.5σ → 4.88, 3.0σ → 5.36; KOSPI: 2.0σ → 4.45, 2.5σ → 4.14, 3.0σ → 3.76.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/poisson-dark.png">
@@ -180,20 +180,20 @@ test checks mean, variance and autocorrelation of Φ<sup>−1</sup>(PIT) jointly
 
 | Market | Model | KS distance | Berkowitz p | PIT < 1% | PIT > 99% |
 |---|---|---:|---:|---:|---:|
-| S&P 500 | Normal | 0.0713 | <0.0001 | 2.46% | 1.77% |
-| S&P 500 | Student-t | 0.0162 | <0.0001 | 1.54% | 1.02% |
-| S&P 500 | Hist. sim. | 0.0072 | 0.0032 | 1.52% | 1.60% |
-| S&P 500 | GARCH-N | 0.0335 | <0.0001 | 2.33% | 0.86% |
-| S&P 500 | GARCH-t | 0.0178 | 0.0004 | 1.66% | 0.49% |
-| S&P 500 | GJR-skew-t | 0.0128 | 0.0843 | 1.22% | 0.81% |
-| S&P 500 | GJR-FHS | 0.0092 | 0.1618 | 1.18% | 1.04% |
-| KOSPI | Normal | 0.0745 | <0.0001 | 2.26% | 1.24% |
-| KOSPI | Student-t | 0.0290 | 0.5666 | 1.60% | 0.86% |
-| KOSPI | Hist. sim. | 0.0093 | 0.5522 | 1.43% | 1.38% |
-| KOSPI | GARCH-N | 0.0403 | 0.0037 | 2.18% | 0.91% |
-| KOSPI | GARCH-t | 0.0195 | 0.0038 | 1.63% | 0.49% |
-| KOSPI | GJR-skew-t | 0.0216 | 0.0562 | 1.00% | 1.05% |
-| KOSPI | GJR-FHS | 0.0098 | 0.0872 | 1.07% | 1.13% |
+| S&P 500 | Normal | 0.0713 | <0.0001 | 2.47% | 1.77% |
+| S&P 500 | Student-t | 0.0163 | <0.0001 | 1.55% | 1.02% |
+| S&P 500 | Hist. sim. | 0.0073 | 0.0031 | 1.53% | 1.60% |
+| S&P 500 | GARCH-N | 0.0336 | <0.0001 | 2.34% | 0.86% |
+| S&P 500 | GARCH-t | 0.0179 | 0.0004 | 1.67% | 0.49% |
+| S&P 500 | GJR-skew-t | 0.0127 | 0.0830 | 1.22% | 0.81% |
+| S&P 500 | GJR-FHS | 0.0091 | 0.1619 | 1.18% | 1.04% |
+| KOSPI | Normal | 0.0744 | <0.0001 | 2.28% | 1.24% |
+| KOSPI | Student-t | 0.0290 | 0.5668 | 1.60% | 0.86% |
+| KOSPI | Hist. sim. | 0.0092 | 0.5558 | 1.43% | 1.38% |
+| KOSPI | GARCH-N | 0.0402 | 0.0036 | 2.18% | 0.91% |
+| KOSPI | GARCH-t | 0.0196 | 0.0038 | 1.63% | 0.49% |
+| KOSPI | GJR-skew-t | 0.0215 | 0.0579 | 1.00% | 1.05% |
+| KOSPI | GJR-FHS | 0.0098 | 0.0907 | 1.07% | 1.13% |
 
 With several thousand out-of-sample days these tests have a lot of power, so even a good model can be
 rejected for small deviations. Read the KS distance and the tail frequencies as effect sizes.
@@ -207,25 +207,25 @@ Calibration says a forecast is statistically right. It does not say the forecast
 
 | Market | Exposure driven by | Avg exposure | Return | Volatility | Sharpe | Alpha/yr (t) | Sharpe − buy&hold [95%] | Max drawdown | Worst day |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| S&P 500 | Buy and hold | 1.00 | 10.5% | 18.7% | 0.56 | | | -57% | -12.0% |
-| S&P 500 | Normal | 0.92 | 9.3% | 16.4% | 0.57 | +0.6% (+0.70) | +0.01 [-0.08, +0.11] | -54% | -11.7% |
-| S&P 500 | Student-t | 0.92 | 9.1% | 17.0% | 0.54 | +0.1% (+0.09) | -0.02 [-0.11, +0.09] | -54% | -14.8% |
-| S&P 500 | Hist. sim. | 0.99 | 9.4% | 15.4% | 0.61 | +1.5% (+1.39) | +0.05 [-0.08, +0.19] | -41% | -7.7% |
-| S&P 500 | GARCH-N | 0.99 | 8.1% | 13.8% | 0.59 | +1.4% (+1.23) | +0.03 [-0.12, +0.17] | -43% | -5.9% |
-| S&P 500 | GARCH-t | 0.99 | 8.1% | 13.8% | 0.59 | +1.4% (+1.22) | +0.03 [-0.13, +0.19] | -44% | -6.2% |
-| S&P 500 | **GJR-skew-t** | 0.97 | 7.4% | 13.1% | 0.57 | +1.2% (+1.04) | +0.01 [-0.15, +0.17] | -44% | -6.3% |
-| S&P 500 | GJR-FHS | 0.98 | 7.4% | 13.1% | 0.56 | +1.1% (+0.95) | +0.00 [-0.17, +0.17] | -46% | -6.2% |
-| KOSPI | Buy and hold | 1.00 | 10.8% | 23.3% | 0.46 | | | -55% | -12.1% |
-| KOSPI | Normal | 1.36 | 12.5% | 28.3% | 0.44 | -0.0% (-0.03) | -0.02 [-0.14, +0.10] | -70% | -14.2% |
-| KOSPI | Student-t | 1.35 | 11.9% | 28.4% | 0.42 | -0.7% (-0.37) | -0.04 [-0.19, +0.09] | -71% | -15.7% |
-| KOSPI | Hist. sim. | 1.27 | 10.2% | 24.1% | 0.42 | +0.1% (+0.06) | -0.04 [-0.23, +0.10] | -54% | -9.7% |
-| KOSPI | GARCH-N | 1.28 | 10.1% | 22.9% | 0.44 | +0.9% (+0.40) | -0.02 [-0.20, +0.15] | -54% | -9.3% |
-| KOSPI | GARCH-t | 1.26 | 10.0% | 22.4% | 0.45 | +1.0% (+0.46) | -0.01 [-0.19, +0.14] | -52% | -8.1% |
-| KOSPI | **GJR-skew-t** | 1.26 | 10.4% | 22.1% | 0.47 | +1.5% (+0.69) | +0.01 [-0.17, +0.16] | -55% | -7.4% |
-| KOSPI | GJR-FHS | 1.26 | 10.4% | 22.1% | 0.47 | +1.5% (+0.68) | +0.01 [-0.18, +0.17] | -56% | -7.3% |
+| S&P 500 | Buy and hold | 1.00 | 10.4% | 18.7% | 0.55 | | | -57% | -12.0% |
+| S&P 500 | Normal | 0.92 | 9.2% | 16.4% | 0.56 | +0.5% (+0.67) | +0.01 [-0.08, +0.12] | -54% | -11.7% |
+| S&P 500 | Student-t | 0.92 | 9.0% | 17.0% | 0.53 | +0.0% (+0.05) | -0.02 [-0.11, +0.09] | -54% | -14.8% |
+| S&P 500 | Hist. sim. | 0.99 | 9.3% | 15.4% | 0.60 | +1.4% (+1.36) | +0.05 [-0.08, +0.19] | -41% | -7.7% |
+| S&P 500 | GARCH-N | 0.98 | 8.1% | 13.8% | 0.58 | +1.4% (+1.22) | +0.03 [-0.12, +0.17] | -43% | -5.9% |
+| S&P 500 | GARCH-t | 0.99 | 8.0% | 13.8% | 0.58 | +1.4% (+1.21) | +0.03 [-0.13, +0.18] | -44% | -6.2% |
+| S&P 500 | **GJR-skew-t** | 0.97 | 7.4% | 13.1% | 0.56 | +1.2% (+1.03) | +0.01 [-0.16, +0.17] | -44% | -6.3% |
+| S&P 500 | GJR-FHS | 0.97 | 7.3% | 13.1% | 0.56 | +1.1% (+0.94) | +0.00 [-0.18, +0.16] | -46% | -6.2% |
+| KOSPI | Buy and hold | 1.00 | 10.6% | 23.4% | 0.46 | | | -55% | -12.1% |
+| KOSPI | Normal | 1.36 | 12.4% | 28.3% | 0.44 | +0.1% (+0.03) | -0.02 [-0.14, +0.10] | -70% | -14.2% |
+| KOSPI | Student-t | 1.35 | 11.9% | 28.4% | 0.42 | -0.6% (-0.31) | -0.04 [-0.19, +0.09] | -71% | -15.7% |
+| KOSPI | Hist. sim. | 1.27 | 10.1% | 24.1% | 0.42 | +0.2% (+0.11) | -0.03 [-0.23, +0.11] | -54% | -9.7% |
+| KOSPI | GARCH-N | 1.28 | 10.0% | 22.9% | 0.44 | +1.0% (+0.44) | -0.02 [-0.20, +0.15] | -54% | -9.3% |
+| KOSPI | GARCH-t | 1.26 | 10.0% | 22.4% | 0.45 | +1.1% (+0.50) | -0.01 [-0.19, +0.15] | -52% | -8.1% |
+| KOSPI | **GJR-skew-t** | 1.26 | 10.3% | 22.1% | 0.47 | +1.6% (+0.73) | +0.01 [-0.17, +0.16] | -55% | -7.4% |
+| KOSPI | GJR-FHS | 1.26 | 10.3% | 22.1% | 0.47 | +1.5% (+0.72) | +0.01 [-0.18, +0.16] | -56% | -7.3% |
 
-- **S&P 500** (1994–2026, 8,051 days): the GJR-skew-t rule has alpha +1.2% a year (p = 0.2972) and a Sharpe ratio +0.01 away from buy and hold (bootstrap p = 0.9730; first half +0.02, second half -0.03). Volatility is 13.1% against 18.7%, the worst day -6.3% against -12.0%, and the 1%-worst day -2.2% against -3.3%, at an average exposure of 0.97. 0 of the 7 models have a significant alpha at 5%.
-- **KOSPI** (2002–2026, 6,120 days): the GJR-skew-t rule has alpha +1.5% a year (p = 0.4873) and a Sharpe ratio +0.01 away from buy and hold (bootstrap p = 0.8940; first half +0.03, second half -0.01). Volatility is 22.1% against 23.3%, the worst day -7.4% against -12.1%, and the 1%-worst day -3.9% against -4.4%, at an average exposure of 1.26. 0 of the 7 models have a significant alpha at 5%.
+- **S&P 500** (1994–2026, 8,054 days): the GJR-skew-t rule has alpha +1.2% a year (p = 0.3010) and a Sharpe ratio +0.01 away from buy and hold (bootstrap p = 0.9640; first half +0.02, second half -0.03). Volatility is 13.1% against 18.7%, the worst day -6.3% against -12.0%, and the 1%-worst day -2.2% against -3.3%, at an average exposure of 0.97. 0 of the 7 models have a significant alpha at 5%.
+- **KOSPI** (2002–2026, 6,122 days): the GJR-skew-t rule has alpha +1.6% a year (p = 0.4644) and a Sharpe ratio +0.01 away from buy and hold (bootstrap p = 0.8900; first half +0.03, second half -0.01). Volatility is 22.1% against 23.4%, the worst day -7.4% against -12.1%, and the 1%-worst day -3.9% against -4.4%, at an average exposure of 1.26. 0 of the 7 models have a significant alpha at 5%.
 
 **No alpha.** A forecast that is well calibrated for risk does not, by this rule, produce a better risk-adjusted return: the Sharpe difference is inside its bootstrap interval in both markets, in line with the out-of-sample critique of volatility-managed portfolios (Cederburg et al., 2020). What the forecast does deliver is risk control: smaller extreme days at a similar Sharpe ratio, which is what a risk model is for.
 
@@ -246,7 +246,7 @@ Returns are index price returns: no dividends, and no interest on the cash held 
 | Economic value | Risk-targeted exposure from each model's ES forecast against buy and hold: alpha with Newey-West errors, Sharpe difference with a paired moving-block bootstrap (63-day blocks), net of costs. |
 | Refresh | GitHub Actions re-downloads prices, reruns the tests, and regenerates this README, the figures and the site every week. |
 
-Last run: 2026-12-09T07:43:23Z. All numbers above are read from [`results/summary.json`](results/summary.json).
+Last run: 2026-12-12T16:58:58Z. All numbers above are read from [`results/summary.json`](results/summary.json).
 
 ## Limitations
 
